@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Tamara's Allowance</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+
+<style>
+  :root {
+    --primary: #6a4cff;
+    --secondary: #f43f5e;
+    --success: #28c76f;
+    --bg: #f6f7fb;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    margin: 0;
+    padding: env(safe-area-inset-top) 15px 120px 15px; /* Extra bottom padding for the bar */
+    color: #333;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1 {
+    text-align: center;
+    color: var(--primary);
+    font-size: 22px;
+    margin: 25px 0 10px;
+    text-transform: uppercase;
+    font-weight: 900;
+  }
+
+  .date-range {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 15px;
+  }
+
+  .date-range input {
+    border: 1px solid #ddd;
+    padding: 8px;
+    border-radius: 8px;
+    font-size: 13px;
+    background: white;
+  }
+
+  /* Table Styling */
+  .table-card {
+    background: white;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  }
+
+  .table-container {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 500px;
+  }
+
+  th {
+    background: #f0edff;
+    padding: 12px 8px;
+    font-size: 11px;
+    color: var(--primary);
+    position: sticky;
+    top: 0;
+  }
+
+  td {
+    padding: 12px 8px;
+    text-align: center;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 14px;
+  }
+
+  td.task-name {
+    text-align: left;
+    font-weight: 600;
+    position: sticky;
+    left: 0;
+    background: white;
+    z-index: 1;
+    box-shadow: 2px 0 5px rgba(0,0,0,0.03);
+  }
+
+  input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--primary);
+  }
+
+  /* Card Sections */
+  .card {
+    background: white;
+    padding: 15px;
+    border-radius: 15px;
+    margin-top: 15px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  }
+
+  .extra-section { background: #0ea5e9; color: white; }
+  .goal-section { background: var(--success); color: white; }
+
+  .card input {
+    width: 100%;
+    margin-top: 8px;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    box-sizing: border-box;
+    font-size: 14px;
+  }
+
+  /* Buttons */
+  .actions {
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .btn {
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .btn-pdf { background: #333; color: white; }
+  .btn-reset { background: #e2e8f0; color: #64748b; grid-column: span 2; margin-top: 10px; }
+
+  /* Floating Bottom Bar */
+  .bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 -5px 25px rgba(0,0,0,0.15);
+    z-index: 100;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .total-label { font-size: 11px; color: #888; margin: 0; text-transform: uppercase; }
+  .total-amount { font-size: 26px; font-weight: 800; color: var(--secondary); margin: 0; }
+  .goal-display { text-align: right; }
+  .goal-text { font-size: 14px; font-weight: 700; color: var(--primary); margin: 0; }
+</style>
+</head>
+
+<body>
+
+<h1>Tamara's Tracker</h1>
+
+<div class="date-range">
+  <input type="date" id="fromDate" onchange="saveData()">
+  <input type="date" id="toDate" onchange="saveData()">
+</div>
+
+<div class="table-card">
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th style="left:0; z-index:3;">Task</th>
+          <th>₱</th>
+          <th>M</th><th>T</th><th>W</th><th>T</th><th>F</th><th>S</th><th>S</th>
+          <th>Sum</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card goal-section">
+  <strong>🎯 SAVING GOAL SETTINGS</strong>
+  <input type="text" id="savingFor" placeholder="What are you saving for? (e.g. iPad)" oninput="updateGoalDisplay()">
+  <input type="number" id="goalAmount" placeholder="Target Amount (₱)" oninput="updateGoalDisplay()">
+</div>
+
+<div class="card extra-section">
+  <strong>💰 ADD BONUS MONEY</strong>
+  <div style="display: flex; gap: 8px;">
+    <input type="number" id="extraAmount" placeholder="₱ Amount">
+    <input type="text" id="extraReason" placeholder="Reason (Gift/Bonus)">
+  </div>
+  <button class="btn" onclick="addMoney()" style="margin-top: 10px; width: 100%; background: white; color: #0ea5e9;">Add to Total</button>
+  <div id="moneyList"></div>
+</div>
+
+<div class="actions">
+  <button class="btn btn-pdf" onclick="downloadPDF()">📄 Download PDF</button>
+  <button class="btn" style="background: var(--primary); color: white;" onclick="window.scrollTo(0,0)">Back to Top ↑</button>
+  <button class="btn btn-reset" onclick="resetData()">Clear Week & Start Fresh</button>
+</div>
+
+<div class="bottom-bar">
+  <div>
+    <p class="total-label">Earned</p>
+    <p class="total-amount" id="grandTotal">₱0.00</p>
+  </div>
+  <div class="goal-display">
+    <p class="total-label">Saving For</p>
+    <p id="displayGoalName" class="goal-text">---</p>
+    <p id="displayGoalPrice" class="total-label" style="color: var(--success); font-weight: bold;">₱0.00</p>
+  </div>
+</div>
+
+<script>
+const tasks = [
+  ["Make Bed", 5], ["Ready for Day", 5], ["Feed Pets", 10],
+  ["Dishwasher", 5], ["Tidy Room", 5], ["Sink", 5],
+  ["Playroom", 15], ["Sweep", 10], ["Laundry", 5],
+  ["Homework", 15], ["Trash", 10], ["Read 30m", 10],
+  ["Shower", 5], ["Backpack", 5], ["Bed Time", 10]
+];
+
+let extraMoney = JSON.parse(localStorage.getItem("extraMoney")) || [];
+let checkedStates = JSON.parse(localStorage.getItem("checkedStates")) || {};
+
+function initTable() {
+  const tbody = document.getElementById("tableBody");
+  tbody.innerHTML = "";
+  tasks.forEach((t, i) => {
+    const tr = document.createElement("tr");
+    tr.dataset.value = t[1];
+    let html = `<td class="task-name">${t[0]}</td><td>${t[1]}</td>`;
+    for (let d = 0; d < 7; d++) {
+      const isChecked = checkedStates[`${i}-${d}`] ? "checked" : "";
+      html += `<td><input type="checkbox" data-row="${i}" data-col="${d}" ${isChecked} onchange="updateTotals()"></td>`;
+    }
+    html += `<td class="row-total" style="font-weight:bold; color:var(--primary)">₱0</td>`;
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+  });
+}
+
+function updateTotals() {
+  let tableTotal = 0;
+  document.querySelectorAll("#tableBody tr").forEach((r, rowIndex) => {
+    const price = parseInt(r.dataset.value);
+    let checkCount = 0;
+    r.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+      const colIndex = cb.dataset.col;
+      if (cb.checked) {
+        checkCount++;
+        checkedStates[`${rowIndex}-${colIndex}`] = true;
+      } else {
+        delete checkedStates[`${rowIndex}-${colIndex}`];
+      }
+    });
+    const rowTotal = checkCount * price;
+    r.querySelector(".row-total").textContent = `₱${rowTotal}`;
+    tableTotal += rowTotal;
+  });
+
+  let extraTotal = 0;
+  extraMoney.forEach(e => extraTotal += parseFloat(e.amount));
+  document.getElementById("grandTotal").textContent = `₱${(tableTotal + extraTotal).toFixed(2)}`;
+  saveData();
+}
+
+function updateGoalDisplay() {
+  const name = document.getElementById("savingFor").value || "---";
+  const price = document.getElementById("goalAmount").value || "0";
+  document.getElementById("displayGoalName").textContent = name;
+  document.getElementById("displayGoalPrice").textContent = `₱${parseFloat(price).toLocaleString()}`;
+  saveData();
+}
+
+function addMoney() {
+  const amt = parseFloat(document.getElementById("extraAmount").value);
+  const reason = document.getElementById("extraReason").value;
+  if (amt) {
+    extraMoney.push({ amount: amt, reason: reason || "Bonus" });
+    document.getElementById("extraAmount").value = "";
+    document.getElementById("extraReason").value = "";
+    renderExtraList();
+    updateTotals();
+  }
+}
+
+function renderExtraList() {
+  const list = document.getElementById("moneyList");
+  list.innerHTML = extraMoney.map(e => `<div>+ ₱${e.amount} (${e.reason})</div>`).join("");
+}
+
+function saveData() {
+  localStorage.setItem("extraMoney", JSON.stringify(extraMoney));
+  localStorage.setItem("checkedStates", JSON.stringify(checkedStates));
+  localStorage.setItem("fromDate", document.getElementById("fromDate").value);
+  localStorage.setItem("toDate", document.getElementById("toDate").value);
+  localStorage.setItem("savingFor", document.getElementById("savingFor").value);
+  localStorage.setItem("goalAmount", document.getElementById("goalAmount").value);
+}
+
+function resetData() {
+  if(confirm("Start a new week? This clears checkboxes and bonuses.")) {
+    localStorage.removeItem("checkedStates");
+    localStorage.removeItem("extraMoney");
+    location.reload();
+  }
+}
+
+// PDF GENERATION TOOL
+async function downloadPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const from = document.getElementById("fromDate").value || "Start";
+  const to = document.getElementById("toDate").value || "End";
+
+  doc.setFontSize(18);
+  doc.setTextColor(106, 76, 255);
+  doc.text("TAMARA'S ALLOWANCE REPORT", 14, 20);
+  
+  doc.setFontSize(11);
+  doc.setTextColor(100);
+  doc.text(`Period: ${from} to ${to}`, 14, 28);
+  doc.text(`Goal: ${document.getElementById("displayGoalName").textContent} (${document.getElementById("displayGoalPrice").textContent})`, 14, 34);
+
+  const body = [];
+  document.querySelectorAll("#tableBody tr").forEach(tr => {
+    const row = [
+      tr.querySelector(".task-name").innerText,
+      tr.dataset.value,
+      ...Array.from(tr.querySelectorAll('input')).map(cb => cb.checked ? "YES" : "-"),
+      tr.querySelector(".row-total").innerText
+    ];
+    body.push(row);
+  });
+
+  doc.autoTable({
+    startY: 40,
+    head: [['Task', 'Rate', 'M', 'T', 'W', 'T', 'F', 'S', 'S', 'Total']],
+    body: body,
+    theme: 'striped',
+    headStyles: { fillColor: [106, 76, 255], fontSize: 8 }
+  });
+
+  let finalY = doc.lastAutoTable.finalY + 10;
+  doc.text("Bonuses:", 14, finalY);
+  extraMoney.forEach(e => {
+    finalY += 7;
+    doc.text(`+ ₱${e.amount} - ${e.reason}`, 14, finalY);
+  });
+
+  doc.setFontSize(16);
+  doc.text(`GRAND TOTAL EARNED: ${document.getElementById("grandTotal").innerText}`, 14, finalY + 15);
+  doc.save(`Allowance_${from}.pdf`);
+}
+
+// Initial Load
+function loadData() {
+  document.getElementById("fromDate").value = localStorage.getItem("fromDate") || "";
+  document.getElementById("toDate").value = localStorage.getItem("toDate") || "";
+  document.getElementById("savingFor").value = localStorage.getItem("savingFor") || "";
+  document.getElementById("goalAmount").value = localStorage.getItem("goalAmount") || "";
+  
+  initTable();
+  renderExtraList();
+  updateTotals();
+  updateGoalDisplay();
+}
+
+loadData();
+</script>
+
+</body>
+</html>
